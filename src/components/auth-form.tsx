@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, type InputHTMLAttributes } from "react";
+import { isMainlandMobile, normalizePhoneInput } from "@/lib/phone";
 import {
   Eye,
   EyeOff,
@@ -71,6 +72,10 @@ export function SmsCode({
           disabled={seconds > 0 || sending}
           onClick={async () => {
             onError("");
+            if (!isMainlandMobile(phone)) {
+              onError("请先填写正确的 11 位手机号");
+              return;
+            }
             setSending(true);
             try {
               await request("sms", { phone, purpose });
@@ -241,9 +246,9 @@ export default function AuthForm({
                         inputMode="tel"
                         autoComplete="tel-national"
                         pattern="1[3-9][0-9]{9}"
-                        maxLength={11}
+                        maxLength={20}
                         value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
+                        onChange={(e) => setPhone(normalizePhoneInput(e.target.value))}
                         required
                         placeholder="请输入中国大陆手机号"
                       />
@@ -335,12 +340,13 @@ export default function AuthForm({
           )}
         </div>
         <div className="auth-protocols">
+          {mode === "register" && <span>注册即表示同意</span>}
           <a
             href={accountLinks.agreement}
             target="_blank"
             rel="noopener noreferrer"
           >
-            产品用户协议
+            {mode === "register" ? "《产品用户协议》" : "产品用户协议"}
           </a>
           <span>·</span>
           <a
@@ -348,7 +354,7 @@ export default function AuthForm({
             target="_blank"
             rel="noopener noreferrer"
           >
-            隐私政策
+            {mode === "register" ? "《隐私政策》" : "隐私政策"}
           </a>
         </div>
         <span className="auth-bottom">FRAMEFLOW · YOUR CREATIVE WORKSPACE</span>

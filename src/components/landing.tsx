@@ -64,7 +64,11 @@ export default function Landing() {
   const [signed, setSigned] = useState(false),
     [menu, setMenu] = useState(false);
   useEffect(() => {
-    fetch("/api/v1/auth/me").then((r) => setSigned(r.ok));
+    // QA 12-08 A3：只探登录状态，未登录不在控制台留 401（?optional=1 未登录返回 200 {user:null}）
+    fetch("/api/v1/auth/me?optional=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSigned(!!d && d.user !== null))
+      .catch(() => setSigned(false));
   }, []);
   const target = signed ? "/studio/products" : "/register";
   const cta = signed ? "进入工作台" : "开始制作 TVC";

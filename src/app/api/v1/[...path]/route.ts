@@ -256,6 +256,12 @@ async function handle(
       }
       throw new HttpError(404, "内部接口不存在");
     }
+    // QA 12-08 A3：官网只想知道「登录了没有」。?optional=1 且未登录时返回 200 {user:null}，不在控制台留 401；
+    // 不带参数仍返回 401（工作台、团队页、Skill 靠它跳登录）。已登录的照常往下走。
+    if (group === "auth" && id === "me" && method === "GET" && url.searchParams.get("optional") === "1") {
+      const probe = await authenticate(req).catch(() => null);
+      if (!probe) return ok({ user: null });
+    }
     const actor = await authenticate(req);
     return await withTeam(actor.teamId, async () => {
       await guardRequest(actor, parts, method, body);
